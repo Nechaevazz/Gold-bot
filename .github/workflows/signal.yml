@@ -1,1 +1,33 @@
-
+name: signal
+on:
+  schedule:
+    - cron: "1,16,31,46 * * * 1-5"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [test, backtest, live]
+        default: test
+concurrency:
+  group: signal-${{ inputs.mode || 'live' }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy requests
+      - run: |
+          if [ "$MODE" != "live" ]; then python bot.py "$MODE"; exit; fi
+          for n in 1 2 3 4; do
+            sleep $(( 900 - $(date +%s) % 900 + 20 ))
+            python bot.py live || echo "xato, keyingi shamda qayta urinadi"
+          done
+        env:
+          MODE: ${{ inputs.mode || 'live' }}
+          TWELVE_KEY: ${{ secrets.TWELVE_KEY }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
